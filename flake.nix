@@ -24,12 +24,12 @@
         #      `hash = "sha256-$(echo <hex> | xxd -r -p | base64)"`
         goreleaser = let
           # goreleaser version
-          version = "2.19.0";
+          version = "2.20.3";
           assets = {
-            "x86_64-linux"   = { suffix = "Linux_x86_64";  hash = "sha256-68MZStHRsXh2FEBShaADlmXNTFvTMFIVobIBYA+QYws="; };
-            "aarch64-linux"  = { suffix = "Linux_arm64";   hash = "sha256-7zN0G2hMn2LWoh56PIsFHxOep7HTAWk7Z8yBnEYibVM="; };
-            "x86_64-darwin"  = { suffix = "Darwin_x86_64"; hash = "sha256-Fk/OKX5gHsAACeQNJoWHibY3M1tVZL/yyZAnsQ0ouv4="; };
-            "aarch64-darwin" = { suffix = "Darwin_arm64";  hash = "sha256-cTGStGaYrBDtknWr8lySKhUquCgMca5Y3A/0ajP2AAQ="; };
+            "x86_64-linux"   = { suffix = "Linux_x86_64";  hash = "sha256-o21dfQel5TjgUs7yqfk/HNSvSTz1o3ErkXfB6+Ng8Oc="; };
+            "aarch64-linux"  = { suffix = "Linux_arm64";   hash = "sha256-z84K/HvMFER98hHMEMABLPw5VkYHC88j6ECxbLzm0gQ="; };
+            "x86_64-darwin"  = { suffix = "Darwin_x86_64"; hash = "sha256-jHrH9ULzBIsr2Hu0ni8YkXQIcpa+7pmq0TLVjklmCXM="; };
+            "aarch64-darwin" = { suffix = "Darwin_arm64";  hash = "sha256-wUI0dKs1q212adh9QD3J3ev2AToR095zCbqEB2WhmvE="; };
           };
           asset = assets.${system} or (throw "goreleaser: unsupported system ${system}");
         in pkgs.stdenvNoCC.mkDerivation {
