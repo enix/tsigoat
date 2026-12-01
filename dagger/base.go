@@ -36,7 +36,7 @@ const (
 	certManagerChart  = "v1.21.3" // oci://quay.io/jetstack/charts/cert-manager
 	golangciLint      = "v2.15.0" // installed via `go install`
 	gotestsumModule   = "v1.13.0" // ditto
-	gremlinsModule    = "v0.6.0"  // ditto
+	gremlinsModule    = "v0.7.0"  // ditto
 	govulncheckModule = "v1.10.0" // ditto: the scanner moves with Renovate, its database with each run
 )
 
