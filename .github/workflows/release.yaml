@@ -192,7 +192,7 @@ jobs:
       # entry that the first attempt wrote.
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
         with:
-          cosign-release: "v3.1.4"
+          cosign-release: "v3.1.6"
       - uses: anchore/sbom-action/download-syft@e22c389904149dbc22b58101806040fa8d37a610 # v0
       - uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7
         with:
@@ -305,7 +305,7 @@ jobs:
           version: "v4.3.2"
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
         with:
-          cosign-release: "v3.1.4" # as in the goreleaser job
+          cosign-release: "v3.1.6" # as in the goreleaser job
       # helm and cosign keep their own credentials.
       - name: Login to the chart registry
         env:
