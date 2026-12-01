@@ -140,12 +140,25 @@ listens on 5353, which the administration server cannot take.
 {{- end -}}
 
 {{/*
-Configuration file of tsigoat. The chart owns the listen addresses, and keeps
-the secrets out of the ConfigMap: they belong in the Secret mounted in
-/run/secrets/tsigoat, or in environment variables.
+Configuration file of tsigoat, from config, or from configTemplate: a text
+that the chart renders as a template, then parses. The chart owns the listen
+addresses, and keeps the secrets out of the ConfigMap: they belong in the
+Secret mounted in /run/secrets/tsigoat, or in environment variables. Both
+sources pass the same checks, and the ConfigMap holds what they checked: the
+parsed configuration of a template, not its text, which may read otherwise.
 */}}
 {{- define "tsigoat.config" -}}
 {{- $config := .Values.config -}}
+{{- if .Values.configTemplate -}}
+{{- if $config -}}
+{{- fail "set config or configTemplate, not both" -}}
+{{- end -}}
+{{- $config = tpl .Values.configTemplate . | fromYaml -}}
+{{- /* fromYaml reports its error under this key, which tsigoat has not. */ -}}
+{{- if hasKey $config "Error" -}}
+{{- fail (printf "configTemplate does not render into a configuration, a YAML mapping: %s" $config.Error) -}}
+{{- end -}}
+{{- end -}}
 {{- if not $config.zones -}}
 {{- fail "config.zones is empty: configure the zones that tsigoat serves, see https://github.com/enix/tsigoat/blob/main/docs/configuration.md" -}}
 {{- end -}}

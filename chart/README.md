@@ -97,8 +97,8 @@ not support, a `webhook` backend posts the updates to an endpoint of yours,
 see [Webhooks](https://github.com/enix/tsigoat/blob/main/docs/webhook.md).
 
 tsigoat reads its configuration and its secrets at startup. The chart
-restarts it when `config` or `secret.files` changes; after a change to an
-existing Secret, restart it yourself:
+restarts it when its configuration or `secret.files` changes; after a change
+to an existing Secret, restart it yourself:
 
 ```sh
 kubectl -n tsigoat rollout restart deployment tsigoat
@@ -107,6 +107,58 @@ kubectl -n tsigoat rollout restart deployment tsigoat
 A PowerDNS API served over HTTPS with a private certificate authority takes a
 CA bundle, mounted with `extraVolumes` and `extraVolumeMounts`, and named by
 the `caFile` of the backend.
+
+### A configuration template
+
+A configuration that repeats itself, such as a key and a rule for each
+tenant, may come from `configTemplate` in place of `config`: the text of a
+configuration file, which the chart renders as a template with its values, as
+it renders the objects of `extraDeploy`. `global` takes the values that the
+template reads, since the schema refuses, anywhere else, the values that the
+chart does not know:
+
+```yaml
+global:
+  tenants:
+    alpha: []
+    beta: [beta-eu, beta-us]
+configTemplate: |
+  keys:
+    {{- range $tenant, $_ := .Values.global.tenants }}
+    - name: {{ $tenant }}.tenants.
+      secretFile: /run/secrets/tsigoat/tenant-{{ $tenant }}
+    {{- end }}
+  backends:
+    - name: pdns
+      type: powerdns
+      powerdns:
+        url: http://pdns-api.powerdns.svc.cluster.local:8081
+        apiKeyFile: /run/secrets/tsigoat/powerdns-api-key
+  zones:
+    - name: example.com.
+      policy:
+        {{- range $tenant, $names := .Values.global.tenants }}
+        - key: {{ $tenant }}.tenants.
+          acme:
+            {{- range $names | default (list $tenant) }}
+            - "{{ . }}.example.com."
+            - "**.{{ . }}.example.com."
+            {{- end }}
+        {{- end }}
+```
+
+The key of each tenant answers the challenges of the names of its list, or of
+its own name when the list is empty. What does not repeat stays written out in
+the template, beside the loops.
+
+The chart parses what the template renders, checks it as it checks `config`,
+for its zones, its backends, its listen addresses and its inline secrets, and
+writes the parsed configuration into the ConfigMap, rather than the text of
+the template. The schema of the values cannot read a template: a field that
+tsigoat does not know, or a field of the wrong shape, then fails the pod,
+rather than the installation, and a secret written under such a field reaches
+the ConfigMap. Keep `config` for a configuration that needs no template; the
+chart refuses the two together.
 
 ## Exposing tsigoat
 
@@ -230,6 +282,7 @@ covers the images and the binaries.
 | podDisruptionBudget.enabled | bool | `true` | Create a PodDisruptionBudget, with more than one replica |
 | podDisruptionBudget.maxUnavailable | int | `1` | Pods that a voluntary disruption, such as the drain of a node, may stop at once: a number, or a percentage such as `50%` |
 | config | object | none: the chart refuses to install without zones and backends | Configuration of tsigoat: `keys`, `backends` and `zones`, as [docs/configuration.md](https://github.com/enix/tsigoat/blob/main/docs/configuration.md) describes them. The chart sets the listen addresses itself. Secret files are read from `/run/secrets/tsigoat`, see `secret`. |
+| configTemplate | string | `""` | Configuration of tsigoat as a template, in place of `config`: the text of a configuration file, which the chart renders with its values, so that loops write its repetitive parts, see [A configuration template](#a-configuration-template). The chart checks what it renders as it checks `config`, but for the schema of the values, which cannot read a template |
 | secret.existingSecret | string | `""` | Name of an existing Secret, mounted in `/run/secrets/tsigoat`, whose keys the configuration reads with `secretFile` and `apiKeyFile` |
 | secret.files | object | `{}` | Files of a Secret that the chart creates and mounts in `/run/secrets/tsigoat`, by file name; prefer `existingSecret`, which keeps the secrets out of the release |
 | log.format | string | `"json"` | Log format |

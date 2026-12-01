@@ -1,0 +1,1 @@
+configTemplate does not render into a configuration

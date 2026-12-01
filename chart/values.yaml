@@ -106,6 +106,13 @@ podDisruptionBudget:
 # are read from `/run/secrets/tsigoat`, see `secret`.
 # @default -- none: the chart refuses to install without zones and backends
 config: {}
+# -- Configuration of tsigoat as a template, in place of `config`: the text of
+# a configuration file, which the chart renders with its values, so that loops
+# write its repetitive parts, see [A configuration
+# template](#a-configuration-template). The chart checks what it renders as it
+# checks `config`, but for the schema of the values, which cannot read a
+# template
+configTemplate: ""
 
 secret:
   # -- Name of an existing Secret, mounted in `/run/secrets/tsigoat`, whose

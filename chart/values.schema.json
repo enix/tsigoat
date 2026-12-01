@@ -387,6 +387,10 @@
         }
       }
     },
+    "configTemplate": {
+      "default": "",
+      "type": "string"
+    },
     "enabled": {
       "default": true,
       "type": "boolean"
@@ -929,6 +933,7 @@
     "enabled",
     "image",
     "podDisruptionBudget",
+    "configTemplate",
     "secret",
     "log",
     "service",

@@ -1,6 +1,7 @@
 {{- $fullname := include "tsigoat.fullname" . }}
 {{- $namespace := include "tsigoat.namespace" . }}
-tsigoat serves DNS updates for {{ len .Values.config.zones }} zone(s) on
+{{- $config := include "tsigoat.config" . | fromYaml }}
+tsigoat serves DNS updates for {{ len $config.zones }} zone(s) on
 {{ $fullname }}.{{ $namespace }}.svc:{{ .Values.service.port }}, over UDP and TCP.
 {{- if eq .Values.service.type "LoadBalancer" }}
 Out of the cluster, on port {{ .Values.service.port }} of the load balancer:
@@ -22,7 +23,7 @@ Point cert-manager to tsigoat with an RFC 2136 solver:
     - dns01:
         rfc2136:
           nameserver: {{ $fullname }}.{{ $namespace }}.svc.cluster.local:{{ .Values.service.port }}
-          tsigKeyName: <a key of config.keys>
+          tsigKeyName: <a key of the configuration>
           tsigAlgorithm: HMACSHA256
           tsigSecretSecretRef:
             name: <a Secret of the namespace of cert-manager>

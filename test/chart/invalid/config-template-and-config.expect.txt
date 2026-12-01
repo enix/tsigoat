@@ -1,0 +1,1 @@
+set config or configTemplate, not both

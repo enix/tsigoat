@@ -185,6 +185,11 @@ removed with the fix.
   empty, and the chart pulls by tag.
 - The chart owns `listen` and `admin` of the configuration, and refuses inline
   secrets, which would land in the ConfigMap.
+- `configTemplate` takes the configuration as a text, in place of `config`:
+  `tsigoat.config` renders it with `tpl`, parses it, runs the checks of
+  `config` on it, and writes the parsed form, so that the ConfigMap holds what
+  the checks read. The schema does not cover it: a field that tsigoat does not
+  know reaches the ConfigMap, and fails the pod.
 - `test/chart/valid` and `examples/helm/*.values.yaml` must render and pass
   the checks; `test/chart/invalid/<name>.yaml` must fail with every line of
   `<name>.expect.txt`; `test/chart/alerts.test.yaml` tests the alerts.

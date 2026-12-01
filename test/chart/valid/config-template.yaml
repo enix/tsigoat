@@ -1,0 +1,43 @@
+# A configuration from a template: a key and an ACME rule for each tenant of
+# global.tenants, whose names default to the name of the tenant, beside the
+# keys and the rules that the template writes out.
+global:
+  tenants:
+    alpha: []
+    beta: [beta-eu, beta-us]
+configTemplate: |
+  keys:
+    - name: admin.
+      secretFile: /run/secrets/tsigoat/admin
+    - name: dhcp.
+      algorithm: hmac-sha512
+      secretFile: /run/secrets/tsigoat/dhcp
+    {{- range $tenant, $_ := .Values.global.tenants }}
+    - name: {{ $tenant }}.tenants.
+      secretFile: /run/secrets/tsigoat/tenant-{{ $tenant }}
+    {{- end }}
+  backends:
+    - name: pdns
+      type: powerdns
+      powerdns:
+        url: http://pdns.example.test:8081
+        apiKeyFile: /run/secrets/tsigoat/pdns
+  zones:
+    - name: example.test.
+      keys: [admin.]
+      policy:
+        - key: dhcp.
+          names: ["*.lan.example.test."]
+          types: [A, AAAA]
+          maxTTL: 2147483647
+        {{- range $tenant, $names := .Values.global.tenants }}
+        - key: {{ $tenant }}.tenants.
+          acme:
+            {{- range $names | default (list $tenant) }}
+            - "{{ . }}.example.test."
+            - "**.{{ . }}.example.test."
+            {{- end }}
+          maxTTL: 120
+        {{- end }}
+secret:
+  existingSecret: dns-secrets

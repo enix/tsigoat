@@ -1,0 +1,6 @@
+# A template renders the mapping of a configuration file, not a list of zones.
+configTemplate: |
+  {{- range list "a" "b" }}
+  - name: {{ . }}.example.test.
+    allowUnauthenticated: true
+  {{- end }}

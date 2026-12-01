@@ -1,0 +1,5 @@
+# A template is a text: config takes the configuration written as values.
+configTemplate:
+  zones:
+    - name: example.test.
+      allowUnauthenticated: true

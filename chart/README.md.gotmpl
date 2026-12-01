@@ -97,8 +97,8 @@ not support, a `webhook` backend posts the updates to an endpoint of yours,
 see [Webhooks](https://github.com/enix/tsigoat/blob/main/docs/webhook.md).
 
 tsigoat reads its configuration and its secrets at startup. The chart
-restarts it when `config` or `secret.files` changes; after a change to an
-existing Secret, restart it yourself:
+restarts it when its configuration or `secret.files` changes; after a change
+to an existing Secret, restart it yourself:
 
 ```sh
 kubectl -n tsigoat rollout restart deployment tsigoat
@@ -107,6 +107,58 @@ kubectl -n tsigoat rollout restart deployment tsigoat
 A PowerDNS API served over HTTPS with a private certificate authority takes a
 CA bundle, mounted with `extraVolumes` and `extraVolumeMounts`, and named by
 the `caFile` of the backend.
+
+### A configuration template
+
+A configuration that repeats itself, such as a key and a rule for each
+tenant, may come from `configTemplate` in place of `config`: the text of a
+configuration file, which the chart renders as a template with its values, as
+it renders the objects of `extraDeploy`. `global` takes the values that the
+template reads, since the schema refuses, anywhere else, the values that the
+chart does not know:
+
+```yaml
+{{`global:
+  tenants:
+    alpha: []
+    beta: [beta-eu, beta-us]
+configTemplate: |
+  keys:
+    {{- range $tenant, $_ := .Values.global.tenants }}
+    - name: {{ $tenant }}.tenants.
+      secretFile: /run/secrets/tsigoat/tenant-{{ $tenant }}
+    {{- end }}
+  backends:
+    - name: pdns
+      type: powerdns
+      powerdns:
+        url: http://pdns-api.powerdns.svc.cluster.local:8081
+        apiKeyFile: /run/secrets/tsigoat/powerdns-api-key
+  zones:
+    - name: example.com.
+      policy:
+        {{- range $tenant, $names := .Values.global.tenants }}
+        - key: {{ $tenant }}.tenants.
+          acme:
+            {{- range $names | default (list $tenant) }}
+            - "{{ . }}.example.com."
+            - "**.{{ . }}.example.com."
+            {{- end }}
+        {{- end }}`}}
+```
+
+The key of each tenant answers the challenges of the names of its list, or of
+its own name when the list is empty. What does not repeat stays written out in
+the template, beside the loops.
+
+The chart parses what the template renders, checks it as it checks `config`,
+for its zones, its backends, its listen addresses and its inline secrets, and
+writes the parsed configuration into the ConfigMap, rather than the text of
+the template. The schema of the values cannot read a template: a field that
+tsigoat does not know, or a field of the wrong shape, then fails the pod,
+rather than the installation, and a secret written under such a field reaches
+the ConfigMap. Keep `config` for a configuration that needs no template; the
+chart refuses the two together.
 
 ## Exposing tsigoat
 
