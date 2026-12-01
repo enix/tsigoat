@@ -17,7 +17,7 @@ import (
 	"strings"
 
 	"github.com/miekg/dns"
-	"go.yaml.in/yaml/v3"
+	"go.yaml.in/yaml/v4"
 )
 
 //go:embed scenarios
