@@ -266,15 +266,6 @@
       labels: ["dependencies", "ci"],
     },
     {
-      // @semantic-release/release-notes-generator 14, which semantic-release
-      // 25 ships, renders the notes with conventional-changelog-writer 8,
-      // which the preset refuses from 10.0. The plugins of semantic-release
-      // 26 bring the preset 10 and load it first: its update drops this rule
-      // and the preset from .github/release/package.json.
-      matchPackageNames: ["conventional-changelog-conventionalcommits"],
-      allowedVersions: "<10",
-    },
-    {
       // The Node of the release workflows (.github/release/.node-version)
       // and of the release test (nodeImage of dagger/base.go).
       matchPackageNames: ["node"],
