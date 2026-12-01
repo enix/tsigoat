@@ -140,6 +140,27 @@ listens on 5353, which the administration server cannot take.
 {{- end -}}
 
 {{/*
+Volumes of extraVolumesTemplate: a text that the chart renders as a template,
+then parses, so that the Deployment holds a list of volumes, however the text
+is indented, and that a text which renders into something else fails with a
+message of its own.
+*/}}
+{{- define "tsigoat.extraVolumesTemplate" -}}
+{{- if .Values.extraVolumesTemplate -}}
+{{- $volumes := tpl .Values.extraVolumesTemplate . | fromYamlArray -}}
+{{- range $volumes -}}
+{{- /* fromYamlArray reports its error as the only item of its list, a text. */ -}}
+{{- if not (kindIs "map" .) -}}
+{{- fail (printf "extraVolumesTemplate does not render into volumes, a YAML list of mappings: %v" .) -}}
+{{- end -}}
+{{- end -}}
+{{- with $volumes -}}
+{{- toYaml . -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+
+{{/*
 Configuration file of tsigoat, from config, or from configTemplate: a text
 that the chart renders as a template, then parses. The chart owns the listen
 addresses, and keeps the secrets out of the ConfigMap: they belong in the

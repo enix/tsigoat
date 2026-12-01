@@ -160,6 +160,43 @@ rather than the installation, and a secret written under such a field reaches
 the ConfigMap. Keep `config` for a configuration that needs no template; the
 chart refuses the two together.
 
+### The Secrets of a template
+
+The keys that a template writes read their secrets as the others do: from the
+one Secret of `secret.existingSecret`, or from a Secret each, which a
+projected volume gathers in `/run/secrets/tsigoat`. `extraVolumes` would name
+those Secrets one by one: `extraVolumesTemplate` takes volumes as a template,
+the text of a list of volumes, which the chart renders with its values as it
+renders `configTemplate`, and adds after the volumes of `extraVolumes`:
+
+```yaml
+extraVolumesTemplate: |
+  - name: secrets
+    projected:
+      sources:
+        - secret:
+            name: powerdns
+            items:
+              - key: api-key
+                path: powerdns-api-key
+        {{- range $tenant, $_ := .Values.global.tenants }}
+        - secret:
+            name: tenant-{{ $tenant }}
+            items:
+              - key: secret
+                path: tenant-{{ $tenant }}
+        {{- end }}
+extraVolumeMounts:
+  - name: secrets
+    mountPath: /run/secrets/tsigoat
+    readOnly: true
+```
+
+The chart parses what the template renders, refuses what is not a list of
+volumes, and writes the parsed volumes into the Deployment. Leave
+`secret.existingSecret` and `secret.files` empty beside such a volume: the
+chart mounts their Secret in the same directory, under the same name.
+
 ## Exposing tsigoat
 
 The DNS Service listens on port 53 over UDP and TCP. A `ClusterIP` Service,
@@ -331,6 +368,7 @@ covers the images and the binaries.
 | readinessProbe | object | `/readyz` on the administration port | Readiness probe of the container. Helm merges the fields given here with the default: set `httpGet: null` for another kind of probe |
 | extraEnv | list | `[]` | Environment variables of the container, for the `secretEnv` and `apiKeyEnv` settings of the configuration |
 | extraVolumes | list | `[]` | Volumes added to the pod, such as a CA bundle for the PowerDNS API |
+| extraVolumesTemplate | string | `""` | Volumes added to the pod as a template, after those of `extraVolumes`: the text of a list of volumes, which the chart renders with its values, so that a loop writes, for instance, the Secret of each key of a configuration template, see [The Secrets of a template](#the-secrets-of-a-template) |
 | extraVolumeMounts | list | `[]` | Volume mounts added to the container |
 | nodeSelector | object | `{}` | Node selector of the pod |
 | tolerations | list | `[]` | Tolerations of the pod |

@@ -1,0 +1,18 @@
+# A template renders volumes, mappings, not the names of volumes.
+config:
+  keys:
+    - name: acme.
+      secretFile: /run/secrets/tsigoat/acme
+  backends:
+    - name: pdns
+      type: powerdns
+      powerdns:
+        url: http://pdns.example.test:8081
+        apiKeyFile: /run/secrets/tsigoat/pdns
+  zones:
+    - name: example.test.
+      keys: [acme.]
+extraVolumesTemplate: |
+  {{- range list "scratch" "cache" }}
+  - {{ . }}
+  {{- end }}

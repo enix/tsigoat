@@ -1,0 +1,59 @@
+# Volumes from a template: a projected volume that gathers the Secret of each
+# tenant of global.tenants, whose key the configuration template writes, after
+# the CA bundle of extraVolumes.
+global:
+  tenants:
+    alpha: []
+    beta: [beta-eu, beta-us]
+configTemplate: |
+  keys:
+    {{- range $tenant, $_ := .Values.global.tenants }}
+    - name: {{ $tenant }}.tenants.
+      secretFile: /run/secrets/tsigoat/tenant-{{ $tenant }}
+    {{- end }}
+  backends:
+    - name: pdns
+      type: powerdns
+      powerdns:
+        url: https://pdns.example.test:8443
+        apiKeyFile: /run/secrets/tsigoat/pdns
+        caFile: /etc/tsigoat-ca/ca.pem
+  zones:
+    - name: example.test.
+      policy:
+        {{- range $tenant, $names := .Values.global.tenants }}
+        - key: {{ $tenant }}.tenants.
+          acme:
+            {{- range $names | default (list $tenant) }}
+            - "{{ . }}.example.test."
+            - "**.{{ . }}.example.test."
+            {{- end }}
+        {{- end }}
+extraVolumes:
+  - name: pdns-ca
+    configMap:
+      name: pdns-ca
+extraVolumesTemplate: |
+  - name: secrets
+    projected:
+      defaultMode: 0444
+      sources:
+        - secret:
+            name: pdns
+            items:
+              - key: api-key
+                path: pdns
+        {{- range $tenant, $_ := .Values.global.tenants }}
+        - secret:
+            name: tenant-{{ $tenant }}
+            items:
+              - key: secret
+                path: tenant-{{ $tenant }}
+        {{- end }}
+extraVolumeMounts:
+  - name: pdns-ca
+    mountPath: /etc/tsigoat-ca
+    readOnly: true
+  - name: secrets
+    mountPath: /run/secrets/tsigoat
+    readOnly: true

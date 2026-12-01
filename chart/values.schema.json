@@ -429,6 +429,10 @@
       },
       "type": "array"
     },
+    "extraVolumesTemplate": {
+      "default": "",
+      "type": "string"
+    },
     "fullnameOverride": {
       "default": "",
       "type": "string"
@@ -941,6 +945,7 @@
     "serviceMonitor",
     "prometheusRules",
     "serviceAccount",
+    "extraVolumesTemplate",
     "priorityClassName",
     "extraDeploy"
   ],

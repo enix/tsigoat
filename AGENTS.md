@@ -190,6 +190,10 @@ removed with the fix.
   `config` on it, and writes the parsed form, so that the ConfigMap holds what
   the checks read. The schema does not cover it: a field that tsigoat does not
   know reaches the ConfigMap, and fails the pod.
+- `extraVolumesTemplate` takes volumes as a text, added after those of
+  `extraVolumes`: `tsigoat.extraVolumesTemplate` renders it with `tpl`, parses
+  it, refuses what is not a list of mappings, and writes the parsed form, so
+  that the Deployment holds volumes however the text is indented.
 - `test/chart/valid` and `examples/helm/*.values.yaml` must render and pass
   the checks; `test/chart/invalid/<name>.yaml` must fail with every line of
   `<name>.expect.txt`; `test/chart/alerts.test.yaml` tests the alerts.

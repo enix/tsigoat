@@ -469,6 +469,11 @@ extraEnv: []
 # @schema
 # -- Volumes added to the pod, such as a CA bundle for the PowerDNS API
 extraVolumes: []
+# -- Volumes added to the pod as a template, after those of `extraVolumes`: the
+# text of a list of volumes, which the chart renders with its values, so that a
+# loop writes, for instance, the Secret of each key of a configuration
+# template, see [The Secrets of a template](#the-secrets-of-a-template)
+extraVolumesTemplate: ""
 # @schema
 # type: array
 # items:
