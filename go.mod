@@ -12,7 +12,7 @@ require (
 	github.com/prometheus/client_golang v1.25.0
 	github.com/spf13/cobra v1.10.2
 	go.yaml.in/yaml/v4 v4.0.0
-	golang.org/x/crypto/x509roots/fallback v0.0.0-20261123192653-4dc4fb521066
+	golang.org/x/crypto/x509roots/fallback v0.0.0-20261204221139-988db5b9fb6e
 )
 
 require (
