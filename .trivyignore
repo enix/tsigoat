@@ -1,1 +1,32 @@
 # Trivy suppressions. Each entry needs a comment explaining why it is safe.
+
+# tar 7.5.22 (escapes from the extraction directory through symlinks and
+# hardlinks, forged or dropped entries from PAX headers, denials of service) is
+# the copy that npm bundles, in the npm that @semantic-release/npm brings with
+# semantic-release: the release workflows load neither that plugin nor that
+# npm, extract no archive with it, and install the packages without their
+# scripts. A bundled copy moves with npm alone, and npm 12.2.3, the newest,
+# bundles 7.5.22: the expiry makes Trivy report it again, until an npm bundles
+# a fixed tar.
+CVE-2026-140118 exp:2027-01-15
+CVE-2026-140119 exp:2027-01-15
+CVE-2026-140229 exp:2027-01-15
+CVE-2026-140230 exp:2027-01-15
+CVE-2026-140231 exp:2027-01-15
+CVE-2026-140234 exp:2027-01-15
+CVE-2026-140235 exp:2027-01-15
+CVE-2026-140236 exp:2027-01-15
+CVE-2026-140238 exp:2027-01-15
+CVE-2026-140239 exp:2027-01-15
+CVE-2026-140240 exp:2027-01-15
+CVE-2026-140241 exp:2027-01-15
+CVE-2026-140242 exp:2027-01-15
+CVE-2026-140244 exp:2027-01-15
+CVE-2026-140245 exp:2027-01-15
+CVE-2026-140246 exp:2027-01-15
+CVE-2026-140247 exp:2027-01-15
+CVE-2026-140248 exp:2027-01-15
+CVE-2026-140249 exp:2027-01-15
+CVE-2026-140250 exp:2027-01-15
+CVE-2026-140251 exp:2027-01-15
+CVE-2026-140252 exp:2027-01-15
