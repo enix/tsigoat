@@ -34,7 +34,7 @@ const (
 	k3sImage          = "rancher/k3s:v1.37.3-k3s1@sha256:80bfd663457d6bab8f12c97a6023bd681ceca2a3e9de8279e995665a33a2b956"
 	kubectlImage      = "alpine/k8s:1.37.3@sha256:13dc944ef9f90986517337e9145e0f25457a825ff2b5c285e06252542326e5aa"
 	certManagerChart  = "v1.21.3" // oci://quay.io/jetstack/charts/cert-manager
-	golangciLint      = "v2.15.0" // installed via `go install`
+	golangciLint      = "v2.16.0" // installed via `go install`
 	gotestsumModule   = "v1.13.0" // ditto
 	gremlinsModule    = "v0.8.0"  // ditto
 	govulncheckModule = "v1.10.0" // ditto: the scanner moves with Renovate, its database with each run
