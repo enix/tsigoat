@@ -1,0 +1,21 @@
+{{- if .Values.grafanaDashboard.enabled }}
+{{- $dashboard := .Values.grafanaDashboard }}
+{{- $annotations := deepCopy ($dashboard.annotations | default dict) }}
+{{- with $dashboard.folder }}
+{{- $_ := set $annotations "grafana_folder" . }}
+{{- end }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "tsigoat.fullname" . }}-dashboard
+  namespace: {{ $dashboard.namespace | default (include "tsigoat.namespace" .) }}
+  labels:
+    {{- include "tsigoat.objectLabels" (dict "root" . "extra" (merge (dict $dashboard.sidecarLabel $dashboard.sidecarLabelValue) (deepCopy ($dashboard.extraLabels | default dict)))) | nindent 4 }}
+  {{- with $annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+data:
+  tsigoat.json: |-
+    {{- .Files.Get "dashboards/tsigoat.json" | trimSuffix "\n" | nindent 4 }}
+{{- end }}

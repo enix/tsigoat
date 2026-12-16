@@ -358,6 +358,43 @@ prometheusRules:
   # `TsigoatSignatureFailures`, `TsigoatLegacyAlgorithm`
   disabledAlerts: []
 
+grafanaDashboard:
+  # -- Create a ConfigMap with the Grafana dashboard of tsigoat, which the
+  # dashboard sidecar of Grafana loads, such as the one of kube-prometheus-stack
+  enabled: false
+  # -- Namespace of the ConfigMap, such as the one that the sidecar watches;
+  # the namespace of the release by default
+  namespace: ""
+  # @schema
+  # type: string
+  # minLength: 1
+  # @schema
+  # -- Label by which the sidecar finds the dashboards
+  sidecarLabel: grafana_dashboard
+  # @schema
+  # type: string
+  # @schema
+  # -- Value of the label of the sidecar
+  sidecarLabelValue: "1"
+  # -- Folder of the dashboard in Grafana, in the `grafana_folder` annotation,
+  # which the sidecar reads when its `folderAnnotation` names it
+  folder: ""
+  # @schema
+  # type: object
+  # additionalProperties:
+  #   type: string
+  # @schema
+  # -- Labels of the ConfigMap; the label of the sidecar wins over them, and
+  # the labels of the chart over both
+  extraLabels: {}
+  # @schema
+  # type: object
+  # additionalProperties:
+  #   type: string
+  # @schema
+  # -- Annotations of the ConfigMap
+  annotations: {}
+
 serviceAccount:
   # -- Create a ServiceAccount; tsigoat makes no call to the Kubernetes API
   create: true

@@ -32,7 +32,7 @@ internal/backend/cloudflare/, ovh/, scaleway/  hosted providers, each with a sim
 internal/backend/backendtest/  conformance suite of the backends (memory, PowerDNS, simulations, live)
 internal/metrics/      Prometheus collectors: responses, TSIG failures, backend calls
 internal/admin/        administration HTTP server: /healthz, /readyz, /metrics
-chart/                 Helm chart; README.md and values.schema.json generated
+chart/                 Helm chart; README.md and values.schema.json generated; dashboards/: the Grafana dashboard
 build/                 Dockerfiles; package/: systemd unit, sysusers and scripts of the deb and rpm packages
 ```
 
@@ -198,6 +198,17 @@ removed with the fix.
   the checks; `test/chart/invalid/<name>.yaml` must fail with every line of
   `<name>.expect.txt`; `test/chart/alerts.test.yaml` tests the alerts.
 - The alerts link to their sections of `docs/operations.md`.
+- `chart/dashboards/tsigoat.json` is the Grafana dashboard: the chart puts
+  it in a ConfigMap for the dashboard sidecar of Grafana with
+  `grafanaDashboard.enabled`, and `docs/operations.md#dashboard` offers it
+  for import. Its data source is a variable, which an export of Grafana for
+  sharing externally would replace with an input that the sidecar cannot
+  fill. Every Go program exposes the process and runtime metrics of its
+  Process row: their queries select `$job` and `$instance`, whose variables
+  have no `allValue`, so that All lists the targets of tsigoat rather than
+  match every target. `TestDashboard` (`internal/metrics`) checks both, and
+  that its queries name metrics and labels that tsigoat exposes;
+  `TestGrafanaDashboard` (`test/chart`) checks the ConfigMap.
 
 ## Documentation
 

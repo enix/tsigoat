@@ -267,6 +267,28 @@ their severity. The alerts select the metrics of the release by namespace and
 by the job of the ServiceMonitor; with another scrape configuration, set
 `prometheusRules.selector`.
 
+`grafanaDashboard.enabled` adds the Grafana dashboard of tsigoat, in a
+ConfigMap that the dashboard sidecar of Grafana loads, such as the one of
+kube-prometheus-stack: it carries the label that the sidecar looks for,
+`grafana_dashboard: "1"` by default (`grafanaDashboard.sidecarLabel` and
+`grafanaDashboard.sidecarLabelValue`), and goes to the namespace of the
+release, or to `grafanaDashboard.namespace` when the sidecar watches another.
+`grafanaDashboard.folder` puts the dashboard in a folder, through the
+`grafana_folder` annotation, which the sidecar reads when its
+`folderAnnotation` names it.
+
+```yaml
+grafanaDashboard:
+  enabled: true
+  namespace: monitoring
+  folder: DNS
+```
+
+The dashboard follows the updates by response code, zone and key, the
+response times, the TSIG failures and keys, the calls to the backends, and
+the process, with the time range of Grafana; its variables select the
+namespace, job, instance, zone and backend.
+
 ## Image
 
 The chart of a release pulls its image by digest. The release writes into

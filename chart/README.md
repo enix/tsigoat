@@ -267,6 +267,28 @@ their severity. The alerts select the metrics of the release by namespace and
 by the job of the ServiceMonitor; with another scrape configuration, set
 `prometheusRules.selector`.
 
+`grafanaDashboard.enabled` adds the Grafana dashboard of tsigoat, in a
+ConfigMap that the dashboard sidecar of Grafana loads, such as the one of
+kube-prometheus-stack: it carries the label that the sidecar looks for,
+`grafana_dashboard: "1"` by default (`grafanaDashboard.sidecarLabel` and
+`grafanaDashboard.sidecarLabelValue`), and goes to the namespace of the
+release, or to `grafanaDashboard.namespace` when the sidecar watches another.
+`grafanaDashboard.folder` puts the dashboard in a folder, through the
+`grafana_folder` annotation, which the sidecar reads when its
+`folderAnnotation` names it.
+
+```yaml
+grafanaDashboard:
+  enabled: true
+  namespace: monitoring
+  folder: DNS
+```
+
+The dashboard follows the updates by response code, zone and key, the
+response times, the TSIG failures and keys, the calls to the backends, and
+the process, with the time range of Grafana; its variables select the
+namespace, job, instance, zone and backend.
+
 ## Image
 
 The chart of a release pulls its image by digest. The release writes into
@@ -356,6 +378,13 @@ covers the images and the binaries.
 | prometheusRules.alertLabels | object | `{}` | Labels added to every alert, which override the severity of the alerts too |
 | prometheusRules.selector | string | `""` | PromQL label matchers that select the metrics of the release, such as `job="tsigoat"`; the namespace of the release and the job of the ServiceMonitor by default |
 | prometheusRules.disabledAlerts | list | `[]` | Alerts to leave out, by name: `TsigoatBackendErrors`, `TsigoatUncertainUpdates`, `TsigoatUpdatesFailing`, `TsigoatSignatureFailures`, `TsigoatLegacyAlgorithm` |
+| grafanaDashboard.enabled | bool | `false` | Create a ConfigMap with the Grafana dashboard of tsigoat, which the dashboard sidecar of Grafana loads, such as the one of kube-prometheus-stack |
+| grafanaDashboard.namespace | string | `""` | Namespace of the ConfigMap, such as the one that the sidecar watches; the namespace of the release by default |
+| grafanaDashboard.sidecarLabel | string | `"grafana_dashboard"` | Label by which the sidecar finds the dashboards |
+| grafanaDashboard.sidecarLabelValue | string | `"1"` | Value of the label of the sidecar |
+| grafanaDashboard.folder | string | `""` | Folder of the dashboard in Grafana, in the `grafana_folder` annotation, which the sidecar reads when its `folderAnnotation` names it |
+| grafanaDashboard.extraLabels | object | `{}` | Labels of the ConfigMap; the label of the sidecar wins over them, and the labels of the chart over both |
+| grafanaDashboard.annotations | object | `{}` | Annotations of the ConfigMap |
 | serviceAccount.create | bool | `true` | Create a ServiceAccount; tsigoat makes no call to the Kubernetes API |
 | serviceAccount.name | string | `""` | Name of the ServiceAccount; the name of the release by default |
 | serviceAccount.annotations | object | `{}` | Annotations of the ServiceAccount |

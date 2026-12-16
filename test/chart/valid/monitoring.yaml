@@ -1,4 +1,5 @@
-# The ServiceMonitor and the alerts, which alerts.test.yaml tests.
+# The ServiceMonitor and the alerts, which alerts.test.yaml tests, and the
+# Grafana dashboard, which dashboard_test.go checks.
 config:
   keys:
     - name: cert-manager.
@@ -33,3 +34,12 @@ prometheusRules:
     release: prometheus
   alertLabels:
     team: dns
+grafanaDashboard:
+  enabled: true
+  namespace: monitoring
+  folder: DNS
+  extraLabels:
+    grafana_dashboard: "0"
+    team: dns
+  annotations:
+    note: the dashboard of tsigoat

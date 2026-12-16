@@ -450,6 +450,52 @@
       ],
       "type": "object"
     },
+    "grafanaDashboard": {
+      "additionalProperties": false,
+      "properties": {
+        "annotations": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "required": [],
+          "type": "object"
+        },
+        "enabled": {
+          "default": false,
+          "type": "boolean"
+        },
+        "extraLabels": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "required": [],
+          "type": "object"
+        },
+        "folder": {
+          "default": "",
+          "type": "string"
+        },
+        "namespace": {
+          "default": "",
+          "type": "string"
+        },
+        "sidecarLabel": {
+          "default": "grafana_dashboard",
+          "minLength": 1,
+          "type": "string"
+        },
+        "sidecarLabelValue": {
+          "default": "1",
+          "type": "string"
+        }
+      },
+      "required": [
+        "enabled",
+        "namespace",
+        "folder"
+      ],
+      "type": "object"
+    },
     "image": {
       "additionalProperties": false,
       "properties": {
@@ -944,6 +990,7 @@
     "admin",
     "serviceMonitor",
     "prometheusRules",
+    "grafanaDashboard",
     "serviceAccount",
     "extraVolumesTemplate",
     "priorityClassName",

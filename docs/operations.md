@@ -209,6 +209,21 @@ series. `algorithm` tracks the remaining use of HMAC-MD5 and HMAC-SHA1.
 The administration server has no authentication: keep it on a private
 network.
 
+## Dashboard
+
+[`chart/dashboards/tsigoat.json`](../chart/dashboards/tsigoat.json) is a
+Grafana dashboard of these metrics: the updates by response code, zone and
+key, the response times, the TSIG failures and the keys with the time of
+their last request, the calls to the backends with their failures and
+durations, and the CPU and memory of each instance. Its panels name the
+alerts that watch what they show.
+
+The Helm chart installs it with `grafanaDashboard.enabled`, for the dashboard
+sidecar of Grafana. Elsewhere, import the file in Grafana (Dashboards, New,
+Import): its variables select the Prometheus data source, then the
+namespace, job and instance of the targets, and the zone and backend; the
+namespace takes every value when the targets have none.
+
 ## Alerts
 
 The chart creates a PrometheusRule with the following alerts when
