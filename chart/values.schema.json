@@ -21,9 +21,9 @@
       "type": "object"
     },
     "config": {
-      "additionalProperties": false,
       "required": [],
       "type": "object",
+      "additionalProperties": false,
       "properties": {
         "admin": {
           "additionalProperties": false,
