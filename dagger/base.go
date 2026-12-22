@@ -33,7 +33,7 @@ const (
 	almalinuxImage    = "almalinux:10.3@sha256:ccf217024b3d5e268cc208d1edb384a1edee6359370cf6ea1ecbc42254e57375"
 	k3sImage          = "rancher/k3s:v1.37.3-k3s1@sha256:80bfd663457d6bab8f12c97a6023bd681ceca2a3e9de8279e995665a33a2b956"
 	kubectlImage      = "alpine/k8s:1.37.4@sha256:cab28545efcaa712d0493994d01040683f625ee4db65aa43c37d8e666a65a887"
-	certManagerChart  = "v1.21.3" // oci://quay.io/jetstack/charts/cert-manager
+	certManagerChart  = "v1.22.0" // oci://quay.io/jetstack/charts/cert-manager
 	golangciLint      = "v2.16.0" // installed via `go install`
 	gotestsumModule   = "v1.13.0" // ditto
 	gremlinsModule    = "v0.9.1"  // ditto
