@@ -26,7 +26,7 @@ const (
 	prometheusImage   = "quay.io/prometheus/prometheus:v3.17.0@sha256:6f3b8b7ead4fb2d146b89503b5d244ee51dfa58316badee0fabbbca78c141438"
 	pebbleImage       = "ghcr.io/letsencrypt/pebble:2.10.3@sha256:0c81f05db371f436c97fb894bd6d2ab8fc9c8e2ce40f8bef8a8e15941bcd75ef"
 	legoImage         = "goacme/lego:v5.10.3@sha256:0fa29493509862be957ae838f71b1694dc62f57bd39deedad339b9d62d43bbf3"
-	certbotImage      = "certbot/dns-rfc2136:v5.12.0@sha256:e7d973c18670cb2aef4fa26ebecc0f4c5f8fb88b78d703afcca6a6a01a5d8b36"
+	certbotImage = "certbot/dns-rfc2136:v5.12.1@sha256:364af9045636fe70e7222d33e3a179880ae90b68bc404e51fed9296e2534c336"
 	goreleaserImage   = "ghcr.io/goreleaser/goreleaser:v2.20.6@sha256:c936fa7223dad39e2f0dfee643bfc14d14a55acc96ae8a7bc68f02633e24a223"
 	nodeImage         = "node:26.15.0-alpine@sha256:df75aada7d777a1df91caffb68473c444bd6c9704280d878e6d66b4f638a58d3"
 	debianImage       = "debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0"
