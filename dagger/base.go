@@ -43,7 +43,7 @@ const certManagerChart = "v1.22.0"
 // the one of the day.
 const golangciLint = "v2.16.0"
 const gotestsumModule = "v1.13.0"
-const gremlinsModule = "v0.9.1"
+const gremlinsModule = "v0.10.2"
 const govulncheckModule = "v1.11.0"
 
 // goBase returns a Go container with go.mod/go.sum prefetched and the module
