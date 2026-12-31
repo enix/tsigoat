@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import subprocess
 import sys
 from collections.abc import Iterable
@@ -55,7 +56,9 @@ def read_log(lines: Iterable[str]) -> list[dict]:
 def find(events: list[dict], message: str) -> dict:
     found = [e for e in events if e.get("msg") == message]
     if not found:
-        raise Incomplete(f"Renovate logged no {message!r}: it stopped before the end")
+        reasons = [f" ({e['msg']}{detail(e)})" for e in events if e.get("level", 0) >= WARNING]
+        reason = reasons[-1] if reasons else ""
+        raise Incomplete(f"Renovate logged no {message!r}: it stopped before the end{reason}")
     return found[-1]
 
 
@@ -84,11 +87,12 @@ def problems(events: list[dict]) -> list[str]:
 
 
 def detail(event: dict) -> str:
-    """The first error line of an event, which may carry a whole npm output."""
+    """What went wrong in an event, which may carry a whole npm output."""
     errors = event.get("errors") or event.get("artifactErrors") or [event.get("err") or {}]
     texts = [e.get("stderr") or e.get("message") or "" for e in errors if isinstance(e, dict)]
     lines = [line.strip() for text in texts for line in text.splitlines() if line.strip()]
-    return f": {lines[0][:200]}" if lines else ""
+    faults = [line for line in lines if re.match(r"(npm )?(error|fatal)\b", line, re.IGNORECASE)]
+    return f": {(faults or lines)[0][:200]}" if lines else ""
 
 
 def group_of(update: dict) -> str:

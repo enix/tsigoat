@@ -63,6 +63,11 @@ class ReadTest(unittest.TestCase):
             with self.subTest(events=len(events)), self.assertRaises(renovate.Incomplete):
                 renovate.plan(events)
 
+    def test_tells_why_a_run_stopped(self):
+        cause = {"msg": "Host error", "level": 40, "err": {"message": "Request failed: 429"}}
+        with self.assertRaisesRegex(renovate.Incomplete, r"\(Host error: Request failed: 429\)"):
+            renovate.plan([cause])
+
 
 class PlanTest(unittest.TestCase):
     def test_lists_the_updates_by_group(self):
@@ -97,7 +102,7 @@ class PlanTest(unittest.TestCase):
         lock = {
             "msg": "lock file error",
             "level": 20,
-            "err": {"stderr": "npm error code EALLOWREMOTE\nnpm error more"},
+            "err": {"stderr": "npm warn this will error later\nnpm error code EALLOWREMOTE\nmore"},
         }
         warning = {
             "msg": "Branch not created because artifact update failed",

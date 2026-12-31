@@ -34,7 +34,9 @@ Find the reason, and run it again, before relying on the list.
 
 Without the right to dispatch, `task renovate:plan` lists the updates of the
 working tree, and fails on a failed lookup too; it builds no branch, and
-writes no lock file.
+writes no lock file. It counts against the anonymous limit of Docker Hub,
+which a second plan in a row can reach, unless `DOCKERHUB_USERNAME` and
+`DOCKERHUB_TOKEN` are set.
 
 Add what Renovate does not list:
 
@@ -122,9 +124,9 @@ release, once every check passed on its last commit.
 
 ## 5. Close the round
 
-1. Let the run of Renovate that the merge starts, if any, finish. Then
-   dispatch one that is not a simulation: it builds what is left, closes its
-   obsolete pull requests and refreshes the dashboard.
+1. Dispatch a run that is not a simulation: it builds what is left, closes
+   its obsolete pull requests and refreshes the dashboard. A merge starts
+   none.
 
    ```sh
    gh workflow run renovate.yaml --ref main -f ignoreSchedule=true
