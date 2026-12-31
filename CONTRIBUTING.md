@@ -228,6 +228,14 @@ hold the changes of its candidates. The workflow then starts the
 [release workflow](.github/workflows/release.yaml) on the tag. Its dry run
 prints the version and the notes, and tags nothing.
 
+A version cut from `main` starts with a round of dependency updates: `gh
+workflow run renovate.yaml -f dryRun=full -f ignoreSchedule=true` simulates
+Renovate without its schedule, and `task renovate:report -- <run>` checks the
+run and lists what is pending, with the alerts. The compatible updates land in
+one pull request, a commit per group; the others wait for a decision of the
+maintainers. Locally, `task renovate:plan` lists the updates of the working
+tree, and `task renovate:patch` writes those that need no computation.
+
 The release workflow runs the quality gates, then GoReleaser builds and signs
 the binaries, the deb and rpm packages and the images, and attaches them to
 the draft; the Helm chart takes the version of the tag, and is pushed to its

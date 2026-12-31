@@ -129,6 +129,8 @@ Everything goes through `Taskfile.yml` (`task --list`):
 | Fuzzing | `task test:fuzz` | `dagger api call fuzz --fuzztime=1m`: every `Fuzz*` target; 10 minutes each in the nightly workflow |
 | Security | `task security` | gitleaks, govulncheck, Trivy |
 | Release configuration | `task test:release` | `dagger api call test-release`: semantic-release in dry runs on a history made for it (versions, sections of the notes), and the Slack announcement; the Tag a release workflow has a dry run too |
+| Maintenance scripts | `task test:scripts` | the unit tests of `scripts/`, with the standard library of Python |
+| Dependency updates | `task renovate:plan` | Renovate on the working tree: the updates by group; fails when a lookup did. `task renovate:patch -- GROUP` writes them, `task renovate:report -- RUN` checks a run of the workflow |
 | Dev backend | `task dev` + `task dev:run` | PowerDNS on :8081 (API) and :5300 (DNS); tsigoat on 127.0.0.1:10053 |
 
 Dagger specifics:
