@@ -105,14 +105,25 @@
       datasourceTemplate: "docker",
     },
     {
-      // dagger.json is the single source of truth for the Dagger version.
+      // The version of the Dagger engine and CLI, which the script that
+      // installs the CLI reads.
       customType: "regex",
-      managerFilePatterns: ["/^dagger\\.json$/"],
+      managerFilePatterns: ["/^dagger-module\\.toml$/"],
       matchStrings: [
-        "\"engineVersion\":\\s*\"(?<currentValue>v\\d[\\w.-]*)\"",
+        "engineVersion\\s*=\\s*\"(?<currentValue>v\\d[\\w.-]*)\"",
       ],
       depNameTemplate: "dagger.io/dagger",
       datasourceTemplate: "go",
+    },
+    {
+      // The Go SDK of Dagger, which generates the bindings of the module.
+      customType: "regex",
+      managerFilePatterns: ["/^dagger\\.toml$/"],
+      matchStrings: [
+        "github\\.com/dagger/go-sdk@(?<currentValue>v\\d[\\w.-]*)",
+      ],
+      depNameTemplate: "dagger/go-sdk",
+      datasourceTemplate: "github-tags",
     },
     {
       customType: "regex",
@@ -231,10 +242,9 @@
       labels: ["dependencies", "go"],
     },
     {
-      // dagger/go.mod belongs to `dagger develop`: the SDK-owned dependencies
-      // move with the Dagger version, never on their own; a vulnerability
-      // that the SDK lags behind is fixed by hand with go get, and `dagger
-      // develop` keeps the higher versions.
+      // The dependencies that the generated bindings bring to dagger/go.mod
+      // move with the Dagger SDK, through `task dagger:generate`, never on
+      // their own.
       matchManagers: ["gomod"],
       matchFileNames: ["dagger/go.mod"],
       matchPackageNames: [
@@ -249,7 +259,9 @@
       enabled: false,
     },
     {
-      matchPackageNames: ["dagger.io/dagger"],
+      // Such an update also needs `task dagger:generate`: the Dagger module
+      // workflow fails until the lock and the bindings follow.
+      matchPackageNames: ["dagger.io/dagger", "dagger/go-sdk"],
       groupName: "dagger SDK + engine",
       labels: ["dependencies", "dagger"],
     },

@@ -47,7 +47,9 @@ jobs:
               - 'go.sum'
               - 'test/**'
               - 'dagger/**'
-              - 'dagger.json'
+              - 'dagger*.toml'
+              - 'dagger.lock'
+              - 'scripts/dagger-cli.sh'
               - '.github/actions/dagger/**'
               - '.github/workflows/test.yaml'
             helm:

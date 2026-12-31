@@ -25,10 +25,9 @@ Move each group at all its write sites:
 
 - Go modules: `task go:upgrade`. The `toolchain` of `go.mod` and the golang
   image of `dagger/base.go` move together: `task check:toolchain`. The
-  dependencies of the Dagger SDK, in `dagger/go.mod`, move with `dagger.json`
-  and `task dagger:develop`, but a vulnerability that the SDK lags behind is
-  fixed with `go get` in `dagger/`, and `dagger develop` keeps the higher
-  version.
+  dependencies that the bindings bring to `dagger/go.mod` move with the Dagger
+  SDK and `task dagger:generate`, but a vulnerability that the SDK lags behind
+  is fixed with `go get` in `dagger/`: the generation keeps the higher version.
 - Images of `dagger/base.go` and `build/Dockerfile.*`: the tag and the digest
   of its multi-platform index, `skopeo inspect --raw
   docker://<image>:<tag> | sha256sum`.
@@ -40,7 +39,9 @@ Move each group at all its write sites:
   which Renovate does not compute: take them from the `checksums.txt` of the
   release, once `cosign verify-blob` checked its signature, with the identity
   of the release workflow of GoReleaser on its tag.
-- `dagger.json`: then `task dagger:develop` and `task check:fmt:dagger`.
+- Dagger: `engineVersion` of `dagger-module.toml` and the Go SDK of
+  `dagger.toml`, then `task dagger:generate`, whose lock and bindings are
+  committed, and `task check:fmt:dagger`.
 - `.github/release`: `npm install` in that directory writes the lockfile,
   `npm ci --ignore-scripts` checks it. Node moves in
   `.github/release/.node-version` and in the node image of `dagger/base.go`.

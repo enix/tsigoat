@@ -7,7 +7,7 @@ import (
 // DevBackend returns a PowerDNS server that already serves the example.test.
 // zone, for the local development loop:
 //
-//	dagger call dev-backend --api-key=... up --ports 8081:8081,5300:5300
+//	dagger api call dev-backend --api-key=... up --ports 8081:8081,5300:5300
 func (m *Tsigoat) DevBackend(
 	// Key of the PowerDNS HTTP API.
 	apiKey string,

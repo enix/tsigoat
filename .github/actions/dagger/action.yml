@@ -1,42 +1,35 @@
 name: "Dagger call"
 description: >-
-  Run a Dagger function at the version this repo's module requires.
-  Reads `engineVersion` from dagger.json — the single source of truth for
-  the Dagger version — so no workflow ever repeats it. Also the one place
-  dagger/dagger-for-github is referenced, so its SHA pin lives in a
-  single file for Renovate to bump.
+  Run a function of the Dagger module, or regenerate its bindings, with the
+  CLI that scripts/dagger-cli.sh installs: the version of dagger-module.toml,
+  checked against the checksums of its release.
 
 inputs:
   args:
     description: >-
-      Arguments passed to the verb (for `call`: the function and its
-      flags). Empty for verbs that take none, e.g. `develop`.
+      The function and its flags, separated by spaces, without quoting.
     required: false
     default: ""
-  verb:
-    description: "Dagger verb to invoke."
+  generate:
+    description: Regenerate the bindings and dagger.lock instead of calling a function.
     required: false
-    default: call
+    default: "false"
 
 runs:
   using: composite
   steps:
-    # dagger.json is read from the checked-out tree, so callers must run
-    # actions/checkout first (they all do).
-    - id: version
-      shell: bash
+    # The script and the module come from the checked-out tree: callers run
+    # actions/checkout first.
+    - shell: bash
+      env:
+        ARGS: ${{ inputs.args }}
+        GENERATE: ${{ inputs.generate }}
       run: |
-        version=$(sed -n 's/.*"engineVersion"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' dagger.json | head -n1)
-        if [ -z "$version" ]; then
-          echo "::error file=dagger.json::no engineVersion found" >&2
-          exit 1
+        set -euo pipefail
+        cli=$(scripts/dagger-cli.sh)
+        if [ "$GENERATE" = true ]; then
+          "$cli/dagger" generate --progress=logs --module dagger-go-sdk --auto-apply
+        else
+          read -r -a args <<< "$ARGS"
+          "$cli/dagger" api call --progress=logs "${args[@]}"
         fi
-        echo "version=$version" >> "$GITHUB_OUTPUT"
-        echo "Dagger $version (from dagger.json)"
-
-    - uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1
-      with:
-        version: ${{ steps.version.outputs.version }}
-        dagger-flags: --progress=logs
-        verb: ${{ inputs.verb }}
-        args: ${{ inputs.args }}
