@@ -55,7 +55,7 @@ jobs:
           if [ "$DRY_RUN" = true ]; then
             args=(--dry-run)
           fi
-          .github/release/node_modules/.bin/semantic-release "${args[@]}"
+          node .github/release/semantic-release.mjs "${args[@]}"
       - name: Start the release
         if: steps.release.outputs.dry-run == 'false'
         env:

@@ -241,12 +241,15 @@ with the D* decisions, tooling), which must never be committed.
   `test` and `build` stay out of the notes.
 - Releases: `main` makes release candidates, `release` (moved forward to a
   tested commit of main) stable versions. `tag.yaml` runs semantic-release
-  (`.releaserc.mjs`, packages pinned in `.github/release`): tag, draft
-  release with the notes, then a dispatch of `release.yaml` on the tag, which
-  runs the gates, GoReleaser (attaches to the draft, `use_existing_draft`),
-  the chart, then publishes the draft once it holds every file and announces
-  it with semantic-release-slack-bot (`.github/release/announce.mjs`). A tag
-  moves only before anything of its version left the repository.
+  (`.releaserc.mjs`; `.github/release` pins the engine,
+  `@semantic-release/core`, and its plugins, which `semantic-release.mjs`
+  runs, rather than the `semantic-release` package, which brings a whole npm
+  along): tag, draft release with the notes, then a dispatch of
+  `release.yaml` on the tag, which runs the gates, GoReleaser (attaches to
+  the draft, `use_existing_draft`), the chart, then publishes the draft once
+  it holds every file and announces it with semantic-release-slack-bot
+  (`.github/release/announce.mjs`). A tag moves only before anything of its
+  version left the repository.
 - golangci-lint must pass clean, without path exclusions. Every `//nolint`
   names its linter and explains why.
 - Tests sit next to the code; table-driven for parsers; `Fuzz*` targets for

@@ -1,14 +1,17 @@
 {
   "name": "tsigoat-release",
   "private": true,
-  "description": "semantic-release, which tags the versions of tsigoat, and the Slack plugin that announces them",
+  "description": "The engine and the plugins of semantic-release, which tag the versions of tsigoat, and the Slack plugin that announces them",
   "license": "MIT",
   "type": "module",
   "engines": {
     "node": ">=26.13.0"
   },
   "dependencies": {
-    "semantic-release": "26.0.2",
+    "@semantic-release/commit-analyzer": "14.0.0",
+    "@semantic-release/core": "1.0.0",
+    "@semantic-release/github": "13.0.2",
+    "@semantic-release/release-notes-generator": "15.0.1",
     "semantic-release-slack-bot": "4.0.2"
   },
   "overrides": {

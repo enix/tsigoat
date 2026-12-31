@@ -11,7 +11,7 @@ import (
 // chore on main. The GitHub plugin, which needs a token and the API, stays
 // out; the rest of .releaserc.mjs runs as in the Tag a release workflow.
 const releaseScript = `
-sr=/src/.github/release/node_modules/.bin/semantic-release
+sr=/src/.github/release/semantic-release.mjs
 work=/tmp/work
 git config --global user.name tsigoat
 git config --global user.email tsigoat@example.test
@@ -44,7 +44,7 @@ expect() {
   git checkout -q "$1"
   : > /tmp/output
   : > /tmp/summary
-  if ! GITHUB_OUTPUT=/tmp/output GITHUB_STEP_SUMMARY=/tmp/summary "$sr" --dry-run > /tmp/log 2>&1; then
+  if ! GITHUB_OUTPUT=/tmp/output GITHUB_STEP_SUMMARY=/tmp/summary node "$sr" --dry-run > /tmp/log 2>&1; then
     cat /tmp/log
     exit 1
   fi
