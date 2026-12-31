@@ -41,6 +41,14 @@
     schedule: ["* 6-11 * * 2"],
   },
 
+  // The nix manager is off by default: it refreshes flake.lock.
+  nix: {
+    enabled: true,
+  },
+
+  // The checks refuse a go.mod that is not tidy.
+  postUpdateOptions: ["gomodTidy"],
+
   // Commits pushed by the Dagger module workflow on Renovate branches must
   // not stop Renovate from rebasing them.
   gitIgnoredAuthors: [
@@ -135,17 +143,6 @@
       datasourceTemplate: "docker",
     },
     {
-      // The cosign that sigstore/cosign-installer installs: the
-      // github-actions manager does not read that input.
-      customType: "regex",
-      managerFilePatterns: ["/^\\.github/workflows/[^/]+\\.ya?ml$/"],
-      matchStrings: [
-        "cosign-release:\\s*[\"']?(?<currentValue>v\\d[\\w.-]*)[\"']?",
-      ],
-      depNameTemplate: "sigstore/cosign",
-      datasourceTemplate: "github-releases",
-    },
-    {
       customType: "regex",
       managerFilePatterns: ["/^flake\\.nix$/"],
       matchStrings: [
@@ -171,8 +168,8 @@
     },
     {
       // The github-actions manager reads the versions of the tools that some
-      // actions install, GoReleaser, Helm and Renovate: their own groups,
-      // below, take them, with their other write sites.
+      // actions install, GoReleaser, Helm, cosign and Renovate: their own
+      // groups, below, take them, with their other write sites.
       matchManagers: ["github-actions"],
       groupName: "github-actions",
       labels: ["dependencies", "ci"],
@@ -215,6 +212,11 @@
       matchPackageNames: ["goreleaser/goreleaser", "ghcr.io/goreleaser/goreleaser"],
       groupName: "goreleaser",
       labels: ["dependencies"],
+    },
+    {
+      matchPackageNames: ["sigstore/cosign"],
+      groupName: "cosign",
+      labels: ["dependencies", "ci"],
     },
     {
       // The Helm of the release workflow and of the pipelines.

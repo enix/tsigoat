@@ -17,6 +17,11 @@ do.
 
 ## Before tagging
 
+- A version cut from `main` starts with a dependency round, the `deps` skill,
+  on the commit to tag: nothing is left but the updates that the user set
+  apart. When a candidate becomes a stable version, its commit stays the one
+  that was tested: only list what came out since, and ask whether an advisory
+  calls for a new candidate.
 - The changes since the last version were checked: the pull request that
   brought each passed, and a commit pushed to `main` directly, which starts no
   workflow, passed `task check` (the `verify` skill). The release gates run

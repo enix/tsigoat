@@ -9,7 +9,9 @@ On a pull request, the Linting, Tests and Security workflows run the jobs of
 the paths that changed; a push to a branch starts none, and the release runs
 every job. Run the same checks locally, through `task`, before committing:
 the CI should only confirm them, and nothing checks a commit pushed to `main`
-directly before the release. `task check` runs everything.
+directly before the release. `task check` runs all that a pull request runs,
+with PowerDNS 5.0 alone; `task test:acceptance`, `task test:mutation` and
+`task test:fuzz` only run apart from it, and in the nightly workflow.
 
 ## Pick the checks
 
@@ -19,12 +21,14 @@ origin/main` for commits not pushed yet.
 | Paths | Checks |
 | --- | --- |
 | Go code, `go.mod`, `go.sum`, `test/`, `.golangci.yml` | `task check:quick`, `task check:drift`, then every test that the CI runs on a Go change: `task test:e2e`, `PDNS_VERSION=4.9 task test:e2e`, `task test:clients`, `task test:acme`, `task test:differential`, `task test:webhook`, `task test:helm`, `task test:build`, `task test:packages`, `task test:release` |
-| `dagger/`, `dagger*.toml`, `dagger.lock`, `scripts/dagger-cli.sh` | `task dagger:generate`, whose result is committed, then the checks of every row, since they all run in Dagger: `task check` |
+| `dagger/`, `dagger*.toml`, `dagger.lock`, `scripts/dagger-cli.sh` | `task dagger:generate`, whose result is committed, then the checks of every row, since they all run in Dagger: `task check`, `PDNS_VERSION=4.9 task test:e2e`; `task test:acceptance` for the k3s, kubectl or cert-manager of `dagger/base.go`, `task test:mutation` for its gremlins |
 | `chart/`, `examples/helm/`, `test/chart/` | `task doc:helm`, then `task check:helm-docs`, `task lint:helm`, `task lint:manifests`, `task test:helm` |
 | The configuration file types of `internal/config` | the Go checks, and `task doc:helm`, since the schema of the chart derives from them |
 | `examples/webhook/` | `task test:webhook` |
 | `.goreleaser.yaml`, `build/` | `task test:build`, `task test:packages`, and `task lint:dockerfile` for `build/Dockerfile.*` |
 | `.releaserc.mjs`, `.github/release/` | `task test:release` |
+| `scripts/` | `task test:scripts` |
+| `flake.nix`, `flake.lock` | `nix develop --command goreleaser --version`: no workflow evaluates them |
 | `.github/` | `task lint:actions` |
 | `renovate.json5` | `task lint:renovate` |
 | Markdown | `task lint:markdown`, which skips the hidden directories, such as `.claude/` |

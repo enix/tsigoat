@@ -32,6 +32,7 @@ jobs:
       packages: ${{ steps.filter.outputs.packages }}
       build: ${{ steps.filter.outputs.build }}
       release: ${{ steps.filter.outputs.release }}
+      scripts: ${{ steps.filter.outputs.scripts }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -67,6 +68,9 @@ jobs:
             release:
               - '.releaserc.mjs'
               - '.github/release/**'
+            scripts:
+              - 'scripts/**'
+              - '.github/workflows/test.yaml'
 
   unit:
     name: Unit tests
@@ -275,6 +279,21 @@ jobs:
         with:
           args: test-release
 
+  scripts:
+    name: Maintenance scripts
+    needs: changes
+    if: |
+      always() &&
+      (github.event_name != 'pull_request' || needs.changes.outputs.scripts == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - run: python3 -B -m unittest discover -s scripts/tests
+
   # The one check of this workflow that the rules of main require: it passes
   # when every other job passed or was skipped by the paths of the change, and
   # fails when one failed or was canceled, the detection of the paths
@@ -282,7 +301,7 @@ jobs:
   passed:
     name: Tests passed
     if: always()
-    needs: [changes, unit, helm, e2e, clients, acme, webhook, differential, packages, build, release]
+    needs: [changes, unit, helm, e2e, clients, acme, webhook, differential, packages, build, release, scripts]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

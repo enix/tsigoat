@@ -30,6 +30,10 @@ on:
         type: choice
         default: disabled
         options: [disabled, extract, lookup, full]
+      ignoreSchedule:
+        description: Process every update now, whatever the schedule of renovate.json5, with the log that `task renovate:report` reads
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -63,7 +67,10 @@ jobs:
       - name: Run Renovate
         uses: renovatebot/github-action@cd01a7e29b5091242878d716318b19d554f7ee30 # v48.0.3
         env:
-          LOG_LEVEL: ${{ inputs.logLevel || 'info' }}
+          # `task renovate:report` reads the whole log of a run that ignores
+          # the schedule, from the console, where GitHub masks the secrets.
+          LOG_LEVEL: ${{ inputs.ignoreSchedule && 'debug' || inputs.logLevel || 'info' }}
+          LOG_FORMAT: ${{ inputs.ignoreSchedule && 'json' || 'pretty' }}
           RENOVATE_REPOSITORIES: ${{ github.repository }}
           RENOVATE_AUTODISCOVER: "false"
           RENOVATE_REQUIRE_CONFIG: required
@@ -80,7 +87,12 @@ jobs:
               }
             ]
           RENOVATE_DRY_RUN: ${{ (inputs.dryRun != '' && inputs.dryRun != 'disabled') && inputs.dryRun || '' }}
+          # Over the configuration of the repository, that of the lock files
+          # included: out of its schedule, Renovate builds no branch, and a
+          # lock file that it cannot write goes unnoticed.
+          RENOVATE_FORCE: ${{ inputs.ignoreSchedule && '{"schedule":null}' || '' }}
         with:
+          additional-env-list: LOG_FORMAT
           token: ${{ steps.app-token.outputs.token }}
           # An exact version rather than the series of the action, since
           # Renovate runs with the write access of the App.

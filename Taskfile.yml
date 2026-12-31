@@ -20,9 +20,10 @@ env:
 vars:
   DAGGER:
     sh: echo "$(./scripts/dagger-cli.sh)/dagger"
-  # Shared by `renovate:plan` and `renovate:patch`, kept in lockstep with
-  # `renovateImage` in dagger/base.go by a Renovate regex manager.
+  # Moves with `renovateImage` in dagger/base.go, through the renovate group of
+  # renovate.json5.
   RENOVATE_IMAGE: renovate/renovate:45.39.1
+  RENOVATE_LOG: tmp/renovate.jsonl
   DEV_DIR: "{{.TASKFILE_DIR}}/tmp/dev"
   DEV_LISTEN: "127.0.0.1:10053"
   DEV_PDNS_API_KEY: ZGV2LWFwaS1rZXk= # gitleaks:allow (local dev backend only)
@@ -136,31 +137,45 @@ tasks:
       - nix --extra-experimental-features 'nix-command flakes' flake update
 
   renovate:plan:
-    desc: Dry-run Renovate against the working tree and list the planned bumps
+    desc: Dry-run Renovate against the working tree and list the planned updates, by group
+    # The log stays in tmp/ for renovate:patch. DOCKERHUB_USERNAME and
+    # DOCKERHUB_TOKEN, when set, lift the anonymous rate limit of Docker Hub.
+    # The git directory lies out of the tree in a linked worktree, where git
+    # refuses to run without it.
     cmds:
+      - mkdir -p tmp && rm -f {{.RENOVATE_LOG}}
       - |
-        set -o pipefail
+        git_dir="$(git rev-parse --path-format=absolute --git-common-dir)"
         export GITHUB_COM_TOKEN="$(gh auth token 2>/dev/null || echo '')"
+        if [ -n "${DOCKERHUB_TOKEN:-}" ]; then
+          export RENOVATE_HOST_RULES='[{"matchHost":"index.docker.io","username":"'"$DOCKERHUB_USERNAME"'","password":"'"$DOCKERHUB_TOKEN"'"}]'
+        fi
         docker run --rm \
           -v "$(pwd):/usr/src/app" \
+          -v "$git_dir:$git_dir:ro" \
           -w /usr/src/app \
           --user "$(id -u):$(id -g)" \
           -e RENOVATE_PLATFORM=local \
           -e LOG_LEVEL=debug \
           -e LOG_FORMAT=json \
           -e GITHUB_COM_TOKEN \
-          {{.RENOVATE_IMAGE}} 2>&1 \
-          | jq -rR 'fromjson?
-                   | select(.msg == "packageFiles with updates")
-                   | .config | to_entries[] | .value[]
-                   | .packageFile as $f
-                   | .deps[]? as $d | $d.updates[]?
-                   | "\($f)\t\($d.depName)\t\($d.currentValue // "?") → \(.newValue // $d.currentValue)"' \
-          | column -t -s "$(printf '\t')"
+          ${RENOVATE_HOST_RULES:+-e RENOVATE_HOST_RULES} \
+          {{.RENOVATE_IMAGE}} > {{.RENOVATE_LOG}}
+      - python3 scripts/renovate.py plan {{.RENOVATE_LOG}}
+
+  renovate:patch:
+    desc: "Write the updates of the last renovate:plan to the working tree: every group but the majors, or those given (task renovate:patch -- GROUP...)"
+    cmds:
+      - python3 scripts/renovate.py patch {{.RENOVATE_LOG}} {{.CLI_ARGS}}
+
+  renovate:report:
+    desc: "Check a run of the Renovate workflow, and list its branches, the open pull requests, alerts and dashboard (task renovate:report -- RUN_ID)"
+    cmds:
+      - python3 scripts/renovate.py report {{.CLI_ARGS}}
 
   # ─── Tests ───────────────────────────────────────────────────────────────
   test:
-    desc: Run all tests (unit, Helm chart, end-to-end scenarios, real clients, ACME flow, webhook example, BIND differential, packages, release build, release configuration)
+    desc: Run all tests (unit, Helm chart, end-to-end scenarios, real clients, ACME flow, webhook example, BIND differential, packages, release build, release configuration, maintenance scripts)
     cmds:
       - task: test:unit
       - task: test:helm
@@ -172,11 +187,17 @@ tasks:
       - task: test:packages
       - task: test:build
       - task: test:release
+      - task: test:scripts
 
   test:unit:
     desc: Unit tests with the race detector, a shuffled order and coverage
     cmds:
       - "{{.DAGGER}} api call test"
+
+  test:scripts:
+    desc: Tests of the maintenance scripts (scripts/), with the standard library of Python
+    cmds:
+      - python3 -B -m unittest discover -s scripts/tests
 
   test:helm:
     desc: The Helm chart rendered with every example and fixture, checked against tsigoat, promtool and kubeconform
