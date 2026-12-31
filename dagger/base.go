@@ -37,7 +37,7 @@ const k3sImage = "rancher/k3s:v1.37.4-k3s1@sha256:df13d70f3ae9f8b4fc60516ef6c78d
 const kubectlImage = "alpine/k8s:1.38.0@sha256:458c9a0c7d1d2b41405b932f03a55d0564b303d29ef65b6e7fbfdd0c989b47a9"
 
 // The chart at oci://quay.io/jetstack/charts/cert-manager.
-const certManagerChart = "v1.21.3"
+const certManagerChart = "v1.22.0"
 
 // Tools installed with `go install`. The vulnerability database of govulncheck is
 // the one of the day.
