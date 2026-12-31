@@ -1,7 +1,7 @@
 version: "3"
 
 # Thin façade over the build tools:
-#   - the Dagger module (dagger.json at the repository root, sources in
+#   - the Dagger module (dagger.toml at the repository root, sources in
 #     dagger/) for sandboxed QA/CI pipelines: lint, tests, security scans.
 #     Every gate runs the same way locally and in CI;
 #   - GoReleaser for binaries and container images;
@@ -9,7 +9,7 @@ version: "3"
 #     dry-runs, the local development loop.
 #
 # The Dagger CLI is provisioned by scripts/dagger-cli.sh at the exact version
-# written in dagger.json, so it does not need to be installed beforehand.
+# written in dagger-module.toml, so it does not need to be installed beforehand.
 
 env:
   # Silence Dagger's Cloud upload and analytics paths globally.
@@ -62,33 +62,33 @@ tasks:
   check:toolchain:
     desc: Fail when the golang image of the pipelines and the toolchain of go.mod differ
     cmds:
-      - "{{.DAGGER}} call check-toolchain"
+      - "{{.DAGGER}} api call check-toolchain"
 
   check:fmt:
     desc: Fail when Go files are not formatted (gofumpt, gci)
     cmds:
-      - "{{.DAGGER}} call check-fmt"
+      - "{{.DAGGER}} api call check-fmt"
 
   check:fmt:dagger:
     desc: Fail when Go files of the Dagger module are not formatted (gofmt)
     cmds:
-      - "{{.DAGGER}} call check-dagger-fmt"
+      - "{{.DAGGER}} api call check-dagger-fmt"
 
   check:tidy:
     desc: Fail when go.mod or go.sum is not tidy
     cmds:
-      - "{{.DAGGER}} call check-tidy"
+      - "{{.DAGGER}} api call check-tidy"
 
   check:helm-docs:
     desc: Fail when chart/README.md or chart/values.schema.json is stale (task doc:helm)
     cmds:
-      - "{{.DAGGER}} call check-helm-docs"
+      - "{{.DAGGER}} api call check-helm-docs"
 
   # ─── Documentation ───────────────────────────────────────────────────────
   doc:helm:
     desc: Generate chart/README.md and chart/values.schema.json from chart/values.yaml
     cmds:
-      - "{{.DAGGER}} call helm-docs export --path=chart"
+      - "{{.DAGGER}} api call helm-docs export --path=chart"
 
   # ─── Build ───────────────────────────────────────────────────────────────
   build:binary:host:
@@ -118,16 +118,16 @@ tasks:
 
   go:upgrade:
     desc: Upgrade the main module's Go dependencies, then tidy
-    # The dagger/ module is left alone: its SDK version must match the
-    # engineVersion of dagger.json, which Renovate bumps as a group.
+    # The dagger/ module is left alone: the requirements of its bindings
+    # follow the version of the Dagger SDK, through dagger:generate.
     cmds:
       - go get -u ./...
       - go mod tidy
 
-  dagger:develop:
-    desc: Regenerate the Dagger module bindings after a dagger.json change
+  dagger:generate:
+    desc: Regenerate the bindings and the lock of the Dagger module, then tidy it
     cmds:
-      - "{{.DAGGER}} develop"
+      - "{{.DAGGER}} generate --module dagger-go-sdk --auto-apply"
       - go -C dagger mod tidy
 
   nix:update:
@@ -176,17 +176,17 @@ tasks:
   test:unit:
     desc: Unit tests with the race detector, a shuffled order and coverage
     cmds:
-      - "{{.DAGGER}} call test"
+      - "{{.DAGGER}} api call test"
 
   test:helm:
     desc: The Helm chart rendered with every example and fixture, checked against tsigoat, promtool and kubeconform
     cmds:
-      - "{{.DAGGER}} call test-helm"
+      - "{{.DAGGER}} api call test-helm"
 
   test:e2e:
     desc: "End-to-end scenarios against PowerDNS, inside Dagger (PDNS_VERSION=4.9|5.0)"
     cmds:
-      - "{{.DAGGER}} call test-end-to-end --pdns-version={{.PDNS_VERSION | default \"5.0\"}}"
+      - "{{.DAGGER}} api call test-end-to-end --pdns-version={{.PDNS_VERSION | default \"5.0\"}}"
 
   test:e2e:dev:
     desc: End-to-end scenarios against the `task dev` backend, without Dagger
@@ -204,52 +204,52 @@ tasks:
   test:clients:
     desc: "Real DNS clients (nsupdate) against tsigoat and PowerDNS, inside Dagger (PDNS_VERSION=4.9|5.0)"
     cmds:
-      - "{{.DAGGER}} call test-clients --pdns-version={{.PDNS_VERSION | default \"5.0\"}}"
+      - "{{.DAGGER}} api call test-clients --pdns-version={{.PDNS_VERSION | default \"5.0\"}}"
 
   test:differential:
     desc: The scenarios against BIND 9, the reference implementation, inside Dagger
     cmds:
-      - "{{.DAGGER}} call test-differential"
+      - "{{.DAGGER}} api call test-differential"
 
   test:packages:
     desc: The deb and rpm packages, built by GoReleaser, installed, checked and removed on Debian and AlmaLinux
     cmds:
-      - "{{.DAGGER}} call test-packages"
+      - "{{.DAGGER}} api call test-packages"
 
   test:build:
     desc: What a release builds, as a GoReleaser snapshot of every platform, archives, checksums, version and images, started on a minimal configuration
     cmds:
-      - "{{.DAGGER}} call test-build"
+      - "{{.DAGGER}} api call test-build"
 
   test:release:
     desc: semantic-release, in dry runs on a history made for it, computes the versions and notes of .releaserc.mjs, and the Slack announcement renders
     cmds:
-      - "{{.DAGGER}} call test-release"
+      - "{{.DAGGER}} api call test-release"
 
   test:acceptance:
     desc: "tsigoat installed with its chart in k3s, where cert-manager gets certificates from Pebble through it, inside Dagger (PDNS_VERSION=4.9|5.0)"
     cmds:
-      - "{{.DAGGER}} call test-acceptance --pdns-version={{.PDNS_VERSION | default \"5.0\"}}"
+      - "{{.DAGGER}} api call test-acceptance --pdns-version={{.PDNS_VERSION | default \"5.0\"}}"
 
   test:fuzz:
     desc: "Every fuzz target in turn, inside Dagger (FUZZTIME=1m per target)"
     cmds:
-      - "{{.DAGGER}} call fuzz --fuzztime={{.FUZZTIME | default \"1m\"}}"
+      - "{{.DAGGER}} api call fuzz --fuzztime={{.FUZZTIME | default \"1m\"}}"
 
   test:mutation:
     desc: Mutation testing of the engine and the policy with gremlins, inside Dagger (informational)
     cmds:
-      - "{{.DAGGER}} call mutation"
+      - "{{.DAGGER}} api call mutation"
 
   test:webhook:
     desc: nsupdate through tsigoat to the example webhook in Python, with each authentication, inside Dagger
     cmds:
-      - "{{.DAGGER}} call test-webhook-example"
+      - "{{.DAGGER}} api call test-webhook-example"
 
   test:acme:
     desc: "ACME DNS-01 flow: lego and certbot get certificates from Pebble through tsigoat, inside Dagger (PDNS_VERSION=4.9|5.0)"
     cmds:
-      - "{{.DAGGER}} call test-acme --pdns-version={{.PDNS_VERSION | default \"5.0\"}}"
+      - "{{.DAGGER}} api call test-acme --pdns-version={{.PDNS_VERSION | default \"5.0\"}}"
 
   # ─── Quality ─────────────────────────────────────────────────────────────
   lint:
@@ -266,37 +266,37 @@ tasks:
   lint:go:
     desc: golangci-lint with the repository configuration
     cmds:
-      - "{{.DAGGER}} call lint-go"
+      - "{{.DAGGER}} api call lint-go"
 
   lint:markdown:
     desc: markdownlint-cli2 on hand-written Markdown
     cmds:
-      - "{{.DAGGER}} call lint-markdown"
+      - "{{.DAGGER}} api call lint-markdown"
 
   lint:actions:
     desc: actionlint and zizmor on the GitHub workflows
     cmds:
-      - "{{.DAGGER}} call lint-actions"
+      - "{{.DAGGER}} api call lint-actions"
 
   lint:dockerfile:
     desc: hadolint on the image definitions
     cmds:
-      - "{{.DAGGER}} call lint-dockerfile"
+      - "{{.DAGGER}} api call lint-dockerfile"
 
   lint:renovate:
     desc: renovate-config-validator on renovate.json5
     cmds:
-      - "{{.DAGGER}} call lint-renovate"
+      - "{{.DAGGER}} api call lint-renovate"
 
   lint:helm:
     desc: helm lint --strict on the chart, with every example and valid fixture
     cmds:
-      - "{{.DAGGER}} call lint-helm"
+      - "{{.DAGGER}} api call lint-helm"
 
   lint:manifests:
     desc: kubeconform on the example Kubernetes manifests
     cmds:
-      - "{{.DAGGER}} call lint-manifests"
+      - "{{.DAGGER}} api call lint-manifests"
 
   # ─── Security ────────────────────────────────────────────────────────────
   security:
@@ -310,23 +310,23 @@ tasks:
   security:gitleaks:
     desc: Gitleaks — scan the working tree, then every commit, for secrets
     cmds:
-      - "{{.DAGGER}} call gitleaks"
-      - "{{.DAGGER}} call gitleaks-history"
+      - "{{.DAGGER}} api call gitleaks"
+      - "{{.DAGGER}} api call gitleaks-history"
 
   security:govulncheck:
     desc: govulncheck — reachability-based CVE scan of the Go code
     cmds:
-      - "{{.DAGGER}} call govulncheck"
+      - "{{.DAGGER}} api call govulncheck"
 
   security:vuln-deps:
     desc: Trivy filesystem scan of the dependencies (HIGH/CRITICAL)
     cmds:
-      - "{{.DAGGER}} call trivy --scan-type=fs"
+      - "{{.DAGGER}} api call trivy --scan-type=fs"
 
   security:chart:
     desc: Trivy misconfiguration scan of the Helm chart (HIGH/CRITICAL)
     cmds:
-      - "{{.DAGGER}} call trivy --scan-type=config --scan-ref=chart --helm-values=examples/helm/cert-manager.values.yaml"
+      - "{{.DAGGER}} api call trivy --scan-type=config --scan-ref=chart --helm-values=examples/helm/cert-manager.values.yaml"
 
   # ─── Analysis ────────────────────────────────────────────────────────────
   analysis:graph:
@@ -339,9 +339,9 @@ tasks:
   # ─── Development loop ────────────────────────────────────────────────────
   dev:
     desc: "Run PowerDNS with the example.test. zone, exposed on localhost (API :8081, DNS :5300)"
-    # `dagger up` forwards TCP only: query this PowerDNS with `dig +tcp`.
+    # Dagger forwards TCP only: query this PowerDNS with `dig +tcp`.
     cmds:
-      - "{{.DAGGER}} call dev-backend --api-key={{.DEV_PDNS_API_KEY}} up --ports 8081:8081,5300:5300"
+      - "{{.DAGGER}} api call dev-backend --api-key={{.DEV_PDNS_API_KEY}} up --ports 8081:8081,5300:5300"
 
   dev:run:
     desc: Run tsigoat natively against the `task dev` backend

@@ -1,9 +1,9 @@
 // Tsigoat holds the sandboxed QA and CI pipelines of tsigoat.
 //
-// Each exported method of the Tsigoat struct is a Dagger function. Because
-// dagger.json lives at the repository root, `dagger call <function>` finds
-// the module from any directory of the checkout. Taskfile.yml wraps these
-// calls under task names (lint:go, test:unit, ...).
+// Each exported method of the Tsigoat struct is a Dagger function. dagger.toml,
+// at the repository root, makes it the main module of the workspace, so that
+// `dagger api call <function>` finds it from any directory of the checkout.
+// Taskfile.yml wraps these calls under task names (lint:go, test:unit, ...).
 package main
 
 import (

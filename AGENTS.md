@@ -112,23 +112,23 @@ Everything goes through `Taskfile.yml` (`task --list`):
 | --- | --- | --- |
 | All CI gates | `task check` | drift checks, lint, tests, security |
 | Quick loop | `task check:quick` | fmt, golangci-lint, unit tests |
-| Go lint | `task lint:go` | `dagger call lint-go` (golangci-lint built against the project toolchain) |
-| Unit tests | `task test:unit` | `dagger call test` (gotestsum, `-race`, `-shuffle=on`, coverage) |
-| E2E scenarios | `task test:e2e` | `dagger call test-end-to-end --pdns-version=5.0`; `task test:e2e:dev` against `task dev` |
-| Real clients | `task test:clients` | `dagger call test-clients`: nsupdate in a container |
-| ACME flow | `task test:acme` | `dagger call test-acme`: lego and certbot get certificates from Pebble |
-| BIND differential | `task test:differential` | `dagger call test-differential`: the scenarios against BIND 9, intended divergences in `test/differential/divergences.yaml`; and through tsigoat relaying to BIND, with no divergence |
+| Go lint | `task lint:go` | `dagger api call lint-go` (golangci-lint built against the project toolchain) |
+| Unit tests | `task test:unit` | `dagger api call test` (gotestsum, `-race`, `-shuffle=on`, coverage) |
+| E2E scenarios | `task test:e2e` | `dagger api call test-end-to-end --pdns-version=5.0`; `task test:e2e:dev` against `task dev` |
+| Real clients | `task test:clients` | `dagger api call test-clients`: nsupdate in a container |
+| ACME flow | `task test:acme` | `dagger api call test-acme`: lego and certbot get certificates from Pebble |
+| BIND differential | `task test:differential` | `dagger api call test-differential`: the scenarios against BIND 9, intended divergences in `test/differential/divergences.yaml`; and through tsigoat relaying to BIND, with no divergence |
 | Live providers | `task test:live` | `go test -tags live ./test/live/`: conformance suite and an ACME flow against the zones and credentials of `tmp/live.yaml` (`TSIGOAT_LIVE_CONFIG`); see `test/live/live.example.yaml` |
-| Helm chart | `task test:helm` | `dagger call test-helm`: `test/chart` (build tag `chart`) renders every example and fixture, then promtool and kubeconform; `task lint:helm` too |
-| Packages | `task test:packages` | `dagger call test-packages`: GoReleaser builds the deb and rpm packages (nfpm), installed, checked and removed on Debian and AlmaLinux |
-| Release build | `task test:build` | `dagger call test-build`: a GoReleaser snapshot of every platform (archives, checksums, the version the binary prints), both images of every platform from the Dockerfiles, those of the engine started on a minimal webhook configuration until they answer SOA and `/healthz` |
+| Helm chart | `task test:helm` | `dagger api call test-helm`: `test/chart` (build tag `chart`) renders every example and fixture, then promtool and kubeconform; `task lint:helm` too |
+| Packages | `task test:packages` | `dagger api call test-packages`: GoReleaser builds the deb and rpm packages (nfpm), installed, checked and removed on Debian and AlmaLinux |
+| Release build | `task test:build` | `dagger api call test-build`: a GoReleaser snapshot of every platform (archives, checksums, the version the binary prints), both images of every platform from the Dockerfiles, those of the engine started on a minimal webhook configuration until they answer SOA and `/healthz` |
 | Chart docs | `task doc:helm` | regenerates `chart/README.md` and `chart/values.schema.json`; `task check:helm-docs` fails when stale |
-| Webhook example | `task test:webhook` | `dagger call test-webhook-example`: nsupdate through tsigoat to `examples/webhook/webhook.py`, each authentication |
-| cert-manager | `task test:acceptance` | `dagger call test-acceptance`: the chart in k3s, cert-manager through it, inside Dagger; nightly |
-| Mutation | `task test:mutation` | `dagger call mutation`: gremlins on update, zone and auth; informational, nightly |
-| Fuzzing | `task test:fuzz` | `dagger call fuzz --fuzztime=1m`: every `Fuzz*` target; 10 minutes each in the nightly workflow |
+| Webhook example | `task test:webhook` | `dagger api call test-webhook-example`: nsupdate through tsigoat to `examples/webhook/webhook.py`, each authentication |
+| cert-manager | `task test:acceptance` | `dagger api call test-acceptance`: the chart in k3s, cert-manager through it, inside Dagger; nightly |
+| Mutation | `task test:mutation` | `dagger api call mutation`: gremlins on update, zone and auth; informational, nightly |
+| Fuzzing | `task test:fuzz` | `dagger api call fuzz --fuzztime=1m`: every `Fuzz*` target; 10 minutes each in the nightly workflow |
 | Security | `task security` | gitleaks, govulncheck, Trivy |
-| Release configuration | `task test:release` | `dagger call test-release`: semantic-release in dry runs on a history made for it (versions, sections of the notes), and the Slack announcement; the Tag a release workflow has a dry run too |
+| Release configuration | `task test:release` | `dagger api call test-release`: semantic-release in dry runs on a history made for it (versions, sections of the notes), and the Slack announcement; the Tag a release workflow has a dry run too |
 | Dev backend | `task dev` + `task dev:run` | PowerDNS on :8081 (API) and :5300 (DNS); tsigoat on 127.0.0.1:10053 |
 
 Dagger specifics:
@@ -144,8 +144,16 @@ Dagger specifics:
 - `dagger ... up --ports` only forwards TCP: from the host, query the dev
   PowerDNS with `dig +tcp`. tsigoat itself runs natively in the dev loop, so
   UDP clients reach it directly.
-- Generated bindings (`dagger/dagger.gen.go`, `dagger/internal/`) are not
-  committed; run `task dagger:develop` after changing `dagger.json`.
+- `dagger-module.toml` holds the version of the engine and of the CLI,
+  `dagger.toml` that of the Go SDK, and `dagger.lock` what they resolve to.
+  After a change of one of them, or of the Go code of the module, run `task
+  dagger:generate` and commit the lock and the bindings
+  (`dagger/dagger.gen.go`, `dagger/internal/dagger/`) with it: they repeat the
+  signatures, the comments and the line numbers of the functions, and the
+  `Dagger module` workflow fails on stale ones.
+- The CLI removes the engines of other Dagger versions when it starts its own,
+  the one of another checkout at work included, unless
+  `DAGGER_LEAVE_OLD_ENGINE=1` is set.
 
 ## Test scenarios
 
@@ -248,4 +256,4 @@ with the D* decisions, tooling), which must never be committed.
   gopls.
 - Single sources of truth: Go toolchain in `go.mod` (`toolchain`, which the
   golang image of `dagger/base.go` matches: `task check:toolchain`), Dagger version in
-  `dagger.json`, pinned images in `dagger/base.go` (tracked by Renovate).
+  `dagger-module.toml` (`engineVersion`), pinned images in `dagger/base.go` (tracked by Renovate).

@@ -50,8 +50,9 @@
           # toolchain declared in go.mod, the single source of truth.
           #
           # The Dagger CLI is deliberately not a Nix package: its version must
-          # equal dagger.json's engineVersion, so scripts/dagger-cli.sh reads
-          # it from there and fetches the matching binary into a cache.
+          # equal the engineVersion of dagger-module.toml, so
+          # scripts/dagger-cli.sh reads it from there and fetches the
+          # matching binary into a cache.
           shellHook = ''
             export GOTOOLCHAIN=auto
             if daggerBin=$(${./scripts/dagger-cli.sh}); then

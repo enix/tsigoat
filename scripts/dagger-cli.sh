@@ -1,11 +1,9 @@
 #!/usr/bin/env bash
 # Provision the Dagger CLI at exactly the version the module requires.
 #
-# `dagger.json`'s `engineVersion` is the single source of truth for the
-# Dagger version across this repo (SDK in dagger/go.mod, CLI here, CI
-# workflows). A module refuses to run on a CLI older than its
-# engineVersion, so deriving the CLI version from that file — rather than
-# pinning it a second time — makes drift structurally impossible.
+# The `engineVersion` of `dagger-module.toml` is the single source of truth
+# for the version of the CLI and of its engine, in the dev shell, in the
+# Taskfile and in the CI, which all run this script.
 #
 # The CLI is not `go install`-able (dagger.io/dagger is the SDK library;
 # the CLI lives in the engine monorepo and ships as prebuilt binaries),
@@ -31,14 +29,21 @@ elif repo_root=$(git rev-parse --show-toplevel 2>/dev/null) && [ -n "$repo_root"
 else
   repo_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 fi
-manifest="${repo_root}/dagger.json"
+manifest="${repo_root}/dagger-module.toml"
 
 [ -r "$manifest" ] || { echo "dagger-cli: missing $manifest" >&2; exit 1; }
 
-# Extract "engineVersion": "vX.Y.Z" without requiring jq — this runs from
-# the flake's shellHook, before any project tooling is guaranteed present.
-version=$(sed -n 's/.*"engineVersion"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$manifest" | head -n1)
-[ -n "$version" ] || { echo "dagger-cli: no engineVersion in $manifest" >&2; exit 1; }
+# Read engineVersion, a top-level key, hence before the first table, without
+# requiring a TOML parser: this runs from the flake's shellHook, before any
+# project tooling is guaranteed present.
+version=$(sed -n '
+  /^[[:space:]]*\[/q
+  s/^[[:space:]]*engineVersion[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p
+' "$manifest")
+if ! [[ "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+  echo "dagger-cli: no valid engineVersion in $manifest" >&2
+  exit 1
+fi
 
 case "$(uname -s)" in
   Linux)  os=linux ;;
@@ -67,9 +72,10 @@ base_url="https://github.com/dagger/dagger/releases/download/${version}"
 
 echo "dagger-cli: provisioning ${version} (${os}/${arch})" >&2
 
-tmp=$(mktemp -d)
-# shellcheck disable=SC2064 # expand tmp now, not at trap time
-trap "rm -rf '$tmp'" EXIT
+# On the file system of the cache, so that the last rename is atomic.
+mkdir -p "$cache_root"
+tmp=$(mktemp -d "${cache_root}/.staging-XXXXXX")
+trap 'rm -rf "$tmp"' EXIT
 
 curl -fsSL --retry 3 -o "${tmp}/${tarball}" "${base_url}/${tarball}"
 curl -fsSL --retry 3 -o "${tmp}/checksums.txt" "${base_url}/checksums.txt"
@@ -93,12 +99,10 @@ fi
 tar -xzf "${tmp}/${tarball}" -C "$tmp" dagger
 chmod +x "${tmp}/dagger"
 
-# Publish atomically: a concurrent shell either sees no dir or a complete
-# one, never a half-extracted binary.
-mkdir -p "$cache_root"
-staging=$(mktemp -d "${cache_root}/.staging-XXXXXX")
-mv "${tmp}/dagger" "${staging}/dagger"
-mv "$staging" "$target_dir" 2>/dev/null || rm -rf "$staging"
+# Publish the binary itself, atomically: moving its directory onto the one
+# that a concurrent installation just made would nest it inside.
+mkdir -p "$target_dir"
+mv -f "${tmp}/dagger" "$target_bin"
 
 [ -x "$target_bin" ] || { echo "dagger-cli: provisioning failed" >&2; exit 1; }
 printf '%s\n' "$target_dir"

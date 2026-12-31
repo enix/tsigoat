@@ -41,7 +41,8 @@ func (m *Tsigoat) Gitleaks(
 // secret removed from the tree stays in its history. `.gitleaksignore`
 // lists, by fingerprint, the findings of the history known to be test
 // values. Exits non-zero on any other finding; in a shallow clone, it scans
-// the commits that the clone holds.
+// the commits that the clone holds. In a linked worktree, whose history lies
+// outside the directory, it fails: gitleaks alone would pass on no commit.
 func (m *Tsigoat) GitleaksHistory(
 	ctx context.Context,
 	// The repository, its history included.
@@ -55,13 +56,11 @@ func (m *Tsigoat) GitleaksHistory(
 		WithWorkdir("/scan").
 		// The mounted repository belongs to another user than the scanner.
 		WithExec([]string{"git", "config", "--global", "--add", "safe.directory", "/scan"}).
-		WithExec([]string{
-			"gitleaks", "git", ".",
-			"--no-banner",
-			"--redact",
-			"--verbose",
-			"--exit-code", "1",
-		}).
+		WithExec([]string{"sh", "-euc", `
+commits=$(git rev-list --count --all)
+gitleaks git . --no-banner --redact --verbose --exit-code 1
+echo "no secret in $commits commits"
+`}).
 		Stdout(ctx)
 }
 

@@ -16,7 +16,7 @@ task check:quick    # formatting, Go lint, unit tests
 [Nix][nix] with flakes, and optionally [direnv][direnv]. The dev shell of
 `flake.nix` provides Go, Task, GoReleaser, cosign, the DNS tools (`dig`,
 `nsupdate`, `tsig-keygen`) and the analysis tools. Its hook also provisions the
-Dagger CLI at the version written in `dagger.json`.
+Dagger CLI at the version written in `dagger-module.toml`.
 
 ### Without Nix
 
@@ -32,7 +32,7 @@ The Taskfile provisions the Dagger CLI itself through `scripts/dagger-cli.sh`.
 | Tool | Role |
 | --- | --- |
 | [Task][task] (`Taskfile.yml`) | The developer façade: `task --list` shows everything |
-| [Dagger][dagger] (`dagger.json`, `dagger/`) | Sandboxed QA pipelines — lint, tests, security scans — that run identically locally and in CI |
+| [Dagger][dagger] (`dagger.toml`, `dagger-module.toml`, `dagger/`) | Sandboxed QA pipelines — lint, tests, security scans — that run identically locally and in CI |
 | [GoReleaser][goreleaser] (`.goreleaser.yaml`) | Binaries and container images, for local snapshots and for releases |
 | [Renovate][renovate] (`renovate.json5`) | Dependency updates, self-hosted through a GitHub App |
 | [Nix][nix] (`flake.nix`) | The development shell |
@@ -43,8 +43,11 @@ Single sources of truth:
   the releases and CodeQL use alike through `GOTOOLCHAIN=auto` and
   `setup-go`; the golang image of `dagger/base.go` matches it, which
   `task check:toolchain` checks, and Renovate moves them together;
-- the Dagger version is the `engineVersion` of `dagger.json`; the CLI script,
-  the CI composite action and Renovate all read it from there.
+- the Dagger version is the `engineVersion` of `dagger-module.toml`: the CLI
+  script, which the Taskfile and the CI share, and Renovate read it from there;
+  `dagger.toml` pins the Go SDK. After changing either, or the Go code of the
+  module, `task dagger:generate` regenerates the bindings, committed with
+  `dagger.lock`.
 
 ## Daily workflows
 
@@ -86,8 +89,8 @@ The runs keep their reports as artifacts, failures included: `unit-tests`
 holds the output, JUnit and coverage of the unit tests, and `fuzzing`, of the
 nightly workflow, the inputs that made a fuzz target fail, at the paths where
 `go test` reads them: commit them as regression cases. Locally,
-`dagger call test-report export --path=report` and
-`dagger call fuzz-report export --path=report` give the same.
+`dagger api call test-report export --path=report` and
+`dagger api call fuzz-report export --path=report` give the same.
 
 ### Test scenarios
 
